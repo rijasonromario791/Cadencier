@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cadencier — Achats Locaux (Expert)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg-body: #f4f7fc;
+    --surface: #ffffff;
+    --surface-alt: #f0f4fa;
+    --text-primary: #0b1c2e;
+    --text-secondary: #4a5a6e;
+    --text-muted: #7a8a9e;
+    --primary: #1e5f8e;
+    --primary-dark: #13426b;
+    --primary-light: #e1effa;
+    --accent: #3b82f6;
+    --border-light: #d0dfed;
+    --border-table: #7bb8e0;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --success-bg: #e6f4ea;
+    --radius: 12px;
+    --shadow-card: 0 2px 8px rgba(0,20,40,0.06), 0 8px 24px rgba(0,20,40,0.04);
+    --shadow-modal: 0 20px 60px rgba(0,0,0,0.15);
+  }
+
+  /* Thème sombre */
+  [data-theme="dark"] {
+    --bg-body: #121a24;
+    --surface: #1e2a36;
+    --surface-alt: #2a3a48;
+    --text-primary: #e6edf3;
+    --text-secondary: #b0c4d6;
+    --text-muted: #7f94a8;
+    --primary: #4a8fc0;
+    --primary-dark: #6aaee0;
+    --primary-light: #2a4052;
+    --accent: #5b9cf5;
+    --border-light: #3a4a5a;
+    --border-table: #4a6a82;
+    --danger: #f87171;
+    --danger-bg: #3b1e1e;
+    --success-bg: #1e3b2e;
+    --shadow-card: 0 2px 8px rgba(0,0,0,0.4);
+    --shadow-modal: 0 20px 60px rgba(0,0,0,0.6);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-body);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+
+  /* --- Header --- */
+  .masthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+    border-bottom: 2px solid var(--primary);
+    background: var(--surface);
+    padding: 16px 24px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+    transition: background 0.3s, border-color 0.3s;
+  }
+
+  .masthead-left { display: flex; align-items: center; gap: 16px; }
+  .stamp {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 20px; flex: none;
+  }
+  h1 {
+    font-weight: 700; font-size: 24px; margin: 0;
+    letter-spacing: -0.01em; color: var(--primary-dark);
+  }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--text-muted); margin: 0 0 2px;
+  }
+  .header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .meta-count {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text-muted);
+  }
+  .meta-count b { color: var(--primary-dark); font-weight: 600; }
+
+  /* --- Boutons --- */
+  .btn {
+    border: none; border-radius: 8px; cursor: pointer;
+    font-family: 'Inter', sans-serif; font-weight: 600; font-size: 13px;
+    padding: 8px 16px; display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.15s ease; white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+  .btn-outline:hover { background: var(--primary-light); }
+  .btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+  .btn-danger:hover { background: #fecaca; }
+  .btn-success { background: var(--success-bg); color: #0f5a3e; border: 1px solid #b2d9c0; }
+  .btn-success:hover { background: #c9e3d4; }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-light); }
+  .btn-ghost:hover { border-color: var(--text-muted); background: var(--surface-alt); }
+
+  /* --- Search Panel --- */
+  .search-panel {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 16px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .search-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .search-icon { color: var(--text-muted); flex: none; width: 20px; height: 20px; }
+  #searchInput {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-family: 'Inter', sans-serif; font-size: 15px; color: var(--text-primary);
+    padding: 8px 2px; min-width: 150px;
+  }
+  #searchInput::placeholder { color: #a0b2c6; }
+  .clear-btn {
+    border: none; background: var(--surface-alt); color: var(--text-muted);
+    width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+    font-size: 16px; display: none; align-items: center; justify-content: center; flex: none;
+  }
+  .clear-btn.show { display: flex; }
+  .hint {
+    font-size: 12px; color: var(--text-muted); margin: 10px 2px 0; padding-top: 10px;
+    border-top: 1px solid var(--border-light);
+  }
+  .hint code {
+    font-family: 'JetBrains Mono', monospace; background: var(--surface-alt);
+    padding: 2px 6px; border-radius: 4px; font-size: 11px; color: var(--primary);
+  }
+
+  /* --- Toggle & Section titles --- */
+  .section-title {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin: 28px 0 12px;
+  }
+  .section-title h2 {
+    font-weight: 600; font-size: 20px; margin: 0; color: var(--primary-dark);
+  }
+  .section-title .sub { font-size: 13px; color: var(--text-muted); margin-left: auto; }
+  .tag {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .08em;
+    text-transform: uppercase; color: #fff; background: var(--primary);
+    padding: 4px 10px; border-radius: 6px; flex: none;
+  }
+  .tag.alt { background: var(--text-muted); }
+
+  /* --- Tables --- */
+  .table-wrapper {
+    background: var(--surface);
+    border: 2px solid var(--border-table);
+    border-radius: var(--radius);
+    overflow: auto;
+    box-shadow: var(--shadow-card);
+    max-height: 540px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .table-wrapper.hidden { display: none; }
+
+  table {
+    border-collapse: collapse; width: 100%; font-size: 14px;
+  }
+  thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--primary-dark); color: #fff;
+    text-align: left; font-weight: 500; font-size: 12px;
+    letter-spacing: .04em; text-transform: uppercase;
+    padding: 12px 14px; white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  tbody td {
+    padding: 10px 14px; border-bottom: 1px solid var(--border-light);
+    white-space: nowrap; color: var(--text-primary); vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--primary-light); }
+
+  /* --- Colonnes masquées (N° Frns, Réf Frns) --- */
+  #resultsTable th.col-hidden, #resultsTable td.col-hidden,
+  #orderTable th.col-hidden, #orderTable td.col-hidden {
+    display: none;
+  }
+
+  /* --- Designation column --- */
+  td.designation, th.designation { white-space: normal; min-width: 240px; max-width: 320px; }
+  td.code, th.code { font-family: 'JetBrains Mono', monospace; color: var(--text-secondary); font-size: 12.5px; }
+  td.num, th.num { text-align: right; font-family: 'JetBrains Mono', monospace; }
+  .empty-row td { text-align: center; color: var(--text-muted); padding: 48px 12px; white-space: normal; }
+
+  /* --- Ligne ajoutée (rouge) --- */
+  .row-added { background-color: var(--danger-bg) !important; }
+  .row-added td { color: var(--danger) !important; font-weight: 500; }
+
+  /* --- Inputs & Actions --- */
+  .qty-input {
+    width: 64px; padding: 4px 6px; border: 1px solid var(--border-light);
+    border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 14px;
+    text-align: center; background: #fff;
+  }
+  .qty-input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+  td input.edit-field {
+    width: 100%; min-width: 80px; padding: 5px 8px; border: 1px solid var(--primary);
+    border-radius: 6px; font-family: inherit; font-size: 13px; background: #fafbff;
+  }
+  .action-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* --- Modal (Pop-up) --- */
+  .modal-overlay {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);
+    z-index: 999; align-items: center; justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box {
+    background: var(--surface); border-radius: var(--radius);
+    max-width: 500px; width: 90%; padding: 32px; box-shadow: var(--shadow-modal);
+    position: relative; animation: fadeIn 0.2s ease;
+    transition: background 0.3s;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 20px; font-size: 28px; line-height: 1;
+    color: var(--text-muted); cursor: pointer; transition: color 0.2s;
+  }
+  .modal-close:hover { color: var(--text-primary); }
+  .modal-box h3 { font-size: 18px; margin-bottom: 16px; color: var(--primary-dark); }
+  .modal-box p { margin: 4px 0; font-size: 14px; color: var(--text-secondary); }
+  .modal-box strong { color: var(--text-primary); }
+  .modal-box .pc-highlight {
+    font-weight: 700; font-size: 1.1em; color: var(--primary-dark);
+    background: var(--primary-light); padding: 2px 8px; border-radius: 6px;
+  }
+  .modal-box .modal-add-row {
+    display: flex; gap: 12px; align-items: center; margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .modal-box .modal-qty {
+    width: 80px; padding: 6px 8px; border: 1px solid var(--border-light);
+    border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 16px;
+    text-align: center; background: var(--surface-alt); color: var(--text-primary);
+  }
+  .modal-box .modal-qty:focus { outline: 2px solid var(--primary); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* --- Order Footer --- */
+  .order-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+    background: var(--surface); border: 2px solid var(--border-table); border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    padding: 16px 20px; box-shadow: var(--shadow-card); margin-top: -2px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .total-block { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--text-muted); }
+  .total-block .amount {
+    font-size: 22px; font-weight: 700; color: var(--primary-dark); margin-left: 10px;
+  }
+  .footer-actions { display: flex; gap: 10px; }
+
+  .badge {
+    display: inline-block; background: var(--accent); color: #fff;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+    border-radius: 20px; padding: 2px 10px; margin-left: 8px;
+  }
+
+  ::-webkit-scrollbar { height: 10px; width: 10px; }
+  ::-webkit-scrollbar-thumb { background: #b0c8da; border-radius: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 16px; }
+    .masthead { flex-direction: column; align-items: stretch; }
+    .header-right { justify-content: flex-end; }
+    .table-wrapper { max-height: 400px; }
+    .modal-box { width: 95%; padding: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="masthead">
+    <div class="masthead-left">
+      <div class="stamp">CL</div>
+      <div>
+        <p class="eyebrow">Cadencier · Achats Locaux</p>
+        <h1>Recherche &amp; Commande Fournisseurs</h1>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="meta-count"><b id="totalArticles">0</b> articles référencés</div>
+      <!-- Bouton thème -->
+      <button class="btn btn-outline" id="themeToggle" title="Basculer le thème">🌙</button>
+      <!-- Bouton mise à jour via label pour compatibilité mobile -->
+      <label for="dbFileInput" class="btn btn-primary">⟳ Mettre à jour la base</label>
+      <input type="file" id="dbFileInput" accept=".xlsx,.xls,.csv" style="display:none">
+    </div>
+  </div>
+
+  <!-- Search Panel -->
+  <div class="search-panel">
+    <div class="search-row">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="searchInput" type="text" placeholder="Rechercher un fournisseur, une désignation, une référence…" autocomplete="off">
+      <button class="clear-btn" id="clearBtn" title="Effacer">✕</button>
+      <button class="btn btn-outline" id="toggleResultsBtn">Masquer la liste</button>
+      <button class="btn btn-ghost" id="showAllBtn">Tout afficher</button>
+    </div>
+    <p class="hint">Recherche sur <code>Fournisseur</code>, <code>Désignation</code>, <code>Réf Article</code>, <code>Réf Fournisseur</code> et <code>Gencode</code>.</p>
+  </div>
+
+  <!-- Results Section -->
+  <div class="section-title">
+    <span class="tag">Résultats</span>
+    <h2>Articles trouvés</h2>
+    <span class="sub" id="resultsSub"></span>
+  </div>
+  <div class="table-wrapper" id="resultsWrapper">
+    <table id="resultsTable">
+      <thead>
+        <tr>
+          <th class="col-hidden">N° Frns</th>
+          <th>Fournisseur</th>
+          <th>Réf Art</th>
+          <th class="designation">Désignation</th>
+          <th class="col-hidden">Réf Frns</th>
+          <th>Gencode</th>
+          <th class="num">PCB</th>
+          <th class="num">PV Unit TTC</th>
+          <th>Qté</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Order Section -->
+  <div class="section-title">
+    <span class="tag alt">Commande</span>
+    <h2>Ma commande en cours<span class="badge" id="orderCountBadge">0</span></h2>
+  </div>
+  <div class="table-wrapper" style="max-height:400px; border-color: var(--border-light);">
+    <table id="orderTable">
+      <thead>
+        <tr>
+          <th class="col-hidden">N° Frns</th>
+          <th>Fournisseur</th>
+          <th>Réf Art</th>
+          <th class="designation">Désignation</th>
+          <th class="col-hidden">Réf Frns</th>
+          <th>Gencode</th>
+          <th class="num">PCB</th>
+          <th class="num">PV Unit TTC</th>
+          <th class="num">Qté</th>
+          <th class="num">Montant</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="orderBody"></tbody>
+    </table>
+  </div>
+  <div class="order-footer">
+    <div class="total-block">Total commande <span class="amount" id="orderTotal">0 Ar</span></div>
+    <div class="footer-actions">
+      <button class="btn btn-ghost" id="clearOrderBtn">Vider la commande</button>
+      <button class="btn btn-primary" id="exportBtn">⬇ Télécharger en Excel</button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="itemModal">
+    <div class="modal-box">
+      <span class="modal-close" id="modalClose">&times;</span>
+      <h3>Détails de l'article</h3>
+      <div id="modalContent"></div>
+      <div class="modal-add-row">
+        <label for="modalQty">Quantité :</label>
+        <input type="number" id="modalQty" class="modal-qty" value="1" min="1">
+        <button class="btn btn-primary" id="modalAddBtn">Ajouter à la commande</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===== Persistance locale (2 Mo max) =====
+const STORAGE_KEY = 'cadencier_data';
+const MAX_SIZE = 2 * 1024 * 1024; // 2 Mo
+
+function loadData() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const data = JSON.parse(stored);
+      if (Array.isArray(data) && data.length > 0) {
+        return data;
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+function saveData(data) {
+  try {
+    const serialized = JSON.stringify(data);
+    if (new Blob([serialized]).size > MAX_SIZE) {
+      alert('La base dépasse 2 Mo, impossible de sauvegarder localement.');
+      return false;
+    }
+    localStorage.setItem(STORAGE_KEY, serialized);
+    return true;
+  } catch (e) {
+    console.error('Erreur sauvegarde:', e);
+    return false;
+  }
+}
+
+// ===== Données par défaut =====
+const DEFAULT_DATA = [{"fr":"L0005676","nf":"SOCIETE DE PRODUCTION D'ARTICLES","ra":"50042318","de":"PAPIER HYGIENIQUE DOUCY ECO P12","rf":"DOUCY-PQT12","gc":"9661234100259","pc":"04","pv":8000.0} /* ... votre liste complète ... */];
+
+// Chargement
+let DATA = loadData() || DEFAULT_DATA;
+
+// ===== State =====
+let order = [];
+let orderSeq = 1;
+let currentResults = [];
+let resultsVisible = true;
+let modalRow = null;
+
+// ===== Formatage =====
+function formatRefArt(ref) {
+  if (!ref) return '';
+  const s = ref.toString().replace(/\s/g, '');
+  // 8 chiffres -> 3-2-3
+  if (/^\d{8}$/.test(s)) {
+    return s.slice(0,3) + ' ' + s.slice(3,5) + ' ' + s.slice(5);
+  }
+  return ref;
+}
+
+function formatGencode(gc) {
+  if (!gc) return '';
+  const s = gc.toString().replace(/\s/g, '');
+  const parts = [];
+  let i = s.length;
+  while (i > 0) {
+    const start = Math.max(0, i - 3);
+    parts.unshift(s.substring(start, i));
+    i = start;
+  }
+  return parts.join(' ');
+}
+
+function fmtMoney(n) {
+  // Pas de décimales, séparateur de milliers (espace)
+  if (typeof n !== 'number') n = parseFloat(n) || 0;
+  return n.toLocaleString('fr-FR', { useGrouping: true, minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' Ar';
+}
+
+const fmtNum = (n) => n.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+const $ = (sel) => document.querySelector(sel);
+const resultsBody = $('#resultsBody');
+const orderBody = $('#orderBody');
+const searchInput = $('#searchInput');
+const clearBtn = $('#clearBtn');
+const resultsSub = $('#resultsSub');
+const orderCountBadge = $('#orderCountBadge');
+const orderTotalEl = $('#orderTotal');
+const totalArticles = $('#totalArticles');
+
+// ===== Mise à jour du compteur global =====
+function updateTotalArticles() {
+  totalArticles.textContent = DATA.length.toLocaleString('fr-FR');
+}
+updateTotalArticles();
+
+// ===== Thème =====
+const themeToggle = $('#themeToggle');
+let currentTheme = localStorage.getItem('theme') || 'light';
+if (currentTheme === 'dark') {
+  document.documentElement.setAttribute('data-theme', 'dark');
+  themeToggle.textContent = '☀️';
+} else {
+  document.documentElement.removeAttribute('data-theme');
+  themeToggle.textContent = '🌙';
+}
+themeToggle.addEventListener('click', () => {
+  const isDark = document.documentElement.hasAttribute('data-theme');
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'light');
+    themeToggle.textContent = '🌙';
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+    themeToggle.textContent = '☀️';
+  }
+});
+
+// ===== Search =====
+function normalize(s) {
+  return (s || '').toString().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function runSearch(query) {
+  const q = normalize(query.trim());
+  if (!q) {
+    // Afficher tout (limité à 500)
+    const all = DATA.slice(0, 500);
+    currentResults = all;
+    currentResults._total = DATA.length;
+    renderResults();
+    return;
+  }
+  const terms = q.split(/\s+/).filter(Boolean);
+  const matches = DATA.filter(row => {
+    const hay = normalize(row.nf + ' ' + row.de + ' ' + row.ra + ' ' + row.rf + ' ' + row.gc);
+    return terms.every(t => hay.includes(t));
+  });
+  currentResults = matches.slice(0, 250);
+  currentResults._total = matches.length;
+  renderResults();
+}
+
+function renderResults() {
+  resultsBody.innerHTML = '';
+  const q = searchInput.value.trim();
+
+  if (!q) {
+    // Affichage de tous les articles (limité à 500)
+    resultsSub.textContent = currentResults.length > 0 ? `${currentResults.length} affichés sur ${currentResults._total || DATA.length}` : '';
+    if (currentResults.length === 0) {
+      resultsBody.innerHTML = `<tr class="empty-row"><td colspan="10">Aucun article. Chargez une base via "Mettre à jour la base".</td></tr>`;
+      return;
+    }
+  } else if (currentResults.length === 0) {
+    resultsSub.textContent = '0 résultat';
+    resultsBody.innerHTML = `<tr class="empty-row"><td colspan="10">Aucun article ne correspond à « ${escapeHtml(q)} ».</td></tr>`;
+    return;
+  } else {
+    const total = currentResults._total || currentResults.length;
+    resultsSub.textContent = total > currentResults.length
+      ? `${currentResults.length} affichés sur ${total} résultats`
+      : `${total} résultat${total>1?'s':''}`;
+  }
+
+  const frag = document.createDocumentFragment();
+  currentResults.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    tr.dataset.idx = idx;
+
+    const isAdded = order.some(o => o.ra === row.ra);
+    if (isAdded) tr.classList.add('row-added');
+
+    const refArtFormatted = formatRefArt(row.ra);
+    const gencodeFormatted = formatGencode(row.gc);
+
+    tr.innerHTML = `
+      <td class="col-hidden code">${escapeHtml(row.fr)}</td>
+      <td>${escapeHtml(row.nf)}</td>
+      <td class="code">${escapeHtml(refArtFormatted)}</td>
+      <td class="designation">${escapeHtml(row.de)}</td>
+      <td class="col-hidden code">${escapeHtml(row.rf)}</td>
+      <td class="code">${escapeHtml(gencodeFormatted)}</td>
+      <td class="num">${escapeHtml(row.pc)}</td>
+      <td class="num">${fmtMoney(row.pv)}</td>
+      <td><input type="number" min="1" value="1" class="qty-input" data-idx="${idx}"></td>
+      <td>
+        ${isAdded ? `<button class="btn btn-danger" data-action="remove" data-idx="${idx}">Annuler</button>` : `<button class="btn btn-primary" data-idx="${idx}">+ Ajouter</button>`}
+      </td>
+    `;
+    frag.appendChild(tr);
+  });
+  resultsBody.appendChild(frag);
+}
+
+function escapeHtml(str) {
+  return (str ?? '').toString()
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ===== Order =====
+function addToOrder(row, qty) {
+  qty = Math.max(1, parseInt(qty, 10) || 1);
+  const existing = order.find(o => o.ra === row.ra);
+  if (existing) {
+    existing.qte += qty;
+  } else {
+    order.push({
+      _id: orderSeq++,
+      fr: row.fr, nf: row.nf, ra: row.ra, de: row.de,
+      rf: row.rf, gc: row.gc, pc: row.pc, pv: row.pv,
+      qte: qty, editing: false
+    });
+  }
+  renderOrder();
+  renderResults();
+}
+
+function removeFromOrder(row) {
+  order = order.filter(o => o.ra !== row.ra);
+  renderOrder();
+  renderResults();
+}
+
+function renderOrder() {
+  orderBody.innerHTML = '';
+  orderCountBadge.textContent = order.length;
+
+  if (order.length === 0) {
+    orderBody.innerHTML = `<tr class="empty-row"><td colspan="11">Aucun article dans la commande. Cherchez un produit ci-dessus et cliquez sur « + Ajouter ».</td></tr>`;
+    orderTotalEl.textContent = fmtMoney(0);
+    return;
+  }
+
+  let total = 0;
+  const frag = document.createDocumentFragment();
+  order.forEach(item => {
+    const montant = item.qte * item.pv;
+    total += montant;
+    const tr = document.createElement('tr');
+
+    if (item.editing) {
+      tr.innerHTML = `
+        <td class="col-hidden code">${escapeHtml(item.fr)}</td>
+        <td><input class="edit-field" data-field="nf" value="${escapeHtml(item.nf)}"></td>
+        <td class="code">${escapeHtml(formatRefArt(item.ra))}</td>
+        <td class="designation"><input class="edit-field" data-field="de" value="${escapeHtml(item.de)}"></td>
+        <td class="col-hidden code">${escapeHtml(item.rf)}</td>
+        <td class="code">${escapeHtml(formatGencode(item.gc))}</td>
+        <td class="num"><input class="edit-field" data-field="pc" value="${escapeHtml(item.pc)}" style="text-align:right"></td>
+        <td class="num"><input class="edit-field" data-field="pv" value="${item.pv}" style="text-align:right"></td>
+        <td class="num"><input class="edit-field" data-field="qte" value="${item.qte}" style="text-align:right"></td>
+        <td class="num">${fmtMoney(montant)}</td>
+        <td>
+          <div class="action-cell">
+            <button class="btn btn-success" data-action="save" data-id="${item._id}">Enregistrer</button>
+            <button class="btn btn-ghost" data-action="cancel" data-id="${item._id}">Annuler</button>
+          </div>
+        </td>
+      `;
+    } else {
+      tr.innerHTML = `
+        <td class="col-hidden code">${escapeHtml(item.fr)}</td>
+        <td>${escapeHtml(item.nf)}</td>
+        <td class="code">${escapeHtml(formatRefArt(item.ra))}</td>
+        <td class="designation">${escapeHtml(item.de)}</td>
+        <td class="col-hidden code">${escapeHtml(item.rf)}</td>
+        <td class="code">${escapeHtml(formatGencode(item.gc))}</td>
+        <td class="num">${escapeHtml(item.pc)}</td>
+        <td class="num">${fmtMoney(item.pv)}</td>
+        <td class="num">${item.qte}</td>
+        <td class="num">${fmtMoney(montant)}</td>
+        <td>
+          <div class="action-cell">
+            <button class="btn btn-outline" data-action="edit" data-id="${item._id}">Modifier</button>
+            <button class="btn btn-danger" data-action="delete" data-id="${item._id}">Supprimer</button>
+          </div>
+        </td>
+      `;
+    }
+    frag.appendChild(tr);
+  });
+  orderBody.appendChild(frag);
+  orderTotalEl.textContent = fmtMoney(total);
+}
+
+function findOrderItem(id) {
+  return order.find(o => o._id === Number(id));
+}
+
+// ===== Event wiring =====
+let searchTimer = null;
+searchInput.addEventListener('input', () => {
+  clearBtn.classList.toggle('show', searchInput.value.trim().length > 0);
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => runSearch(searchInput.value), 120);
+});
+
+clearBtn.addEventListener('click', () => {
+  searchInput.value = '';
+  clearBtn.classList.remove('show');
+  runSearch('');
+  searchInput.focus();
+});
+
+// Bouton "Tout afficher"
+$('#showAllBtn').addEventListener('click', () => {
+  searchInput.value = '';
+  clearBtn.classList.remove('show');
+  runSearch('');
+  searchInput.focus();
+});
+
+resultsBody.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+
+  // Bouton Ajouter
+  if (btn.dataset.idx !== undefined && !btn.dataset.action) {
+    const idx = Number(btn.dataset.idx);
+    const row = currentResults[idx];
+    const qtyInput = resultsBody.querySelector(`.qty-input[data-idx="${idx}"]`);
+    addToOrder(row, qtyInput ? qtyInput.value : 1);
+    return;
+  }
+
+  // Bouton Annuler (remove)
+  if (btn.dataset.action === 'remove') {
+    const idx = Number(btn.dataset.idx);
+    const row = currentResults[idx];
+    if (row) removeFromOrder(row);
+    return;
+  }
+});
+
+// Double-click -> Modal
+resultsBody.addEventListener('dblclick', (e) => {
+  const tr = e.target.closest('tr');
+  if (!tr || tr.classList.contains('empty-row')) return;
+  const idx = Number(tr.dataset.idx);
+  if (isNaN(idx)) return;
+  const row = currentResults[idx];
+  if (!row) return;
+  showModal(row);
+});
+
+function showModal(row) {
+  modalRow = row;
+  const modal = $('#itemModal');
+  const content = $('#modalContent');
+  content.innerHTML = `
+    <p><strong>N° Frns :</strong> <code>${escapeHtml(row.fr)}</code></p>
+    <p><strong>Réf Art :</strong> <code>${escapeHtml(formatRefArt(row.ra))}</code></p>
+    <p><strong>Désignation :</strong> ${escapeHtml(row.de)}</p>
+    <p><strong>PCB :</strong> <span class="pc-highlight">${escapeHtml(row.pc)}</span></p>
+    <p><strong>Gencode :</strong> <code>${escapeHtml(formatGencode(row.gc))}</code></p>
+    <p><strong>PV Unit TTC :</strong> ${fmtMoney(row.pv)}</p>
+  `;
+  $('#modalQty').value = 1;
+  modal.classList.add('active');
+}
+
+function closeModal() {
+  $('#itemModal').classList.remove('active');
+  modalRow = null;
+}
+$('#modalClose').addEventListener('click', closeModal);
+window.addEventListener('click', (e) => {
+  if (e.target === $('#itemModal')) closeModal();
+});
+
+const modalAddBtn = $('#modalAddBtn');
+const modalQty = $('#modalQty');
+
+modalAddBtn.addEventListener('click', () => {
+  if (!modalRow) return;
+  const qty = parseInt(modalQty.value, 10) || 1;
+  addToOrder(modalRow, qty);
+  closeModal();
+});
+
+modalQty.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    modalAddBtn.click();
+  }
+});
+
+// Toggle résultats
+$('#toggleResultsBtn').addEventListener('click', () => {
+  resultsVisible = !resultsVisible;
+  $('#resultsWrapper').classList.toggle('hidden', !resultsVisible);
+  $('#toggleResultsBtn').textContent = resultsVisible ? 'Masquer la liste' : 'Afficher la liste';
+});
+
+orderBody.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const action = btn.dataset.action;
+  const item = findOrderItem(id);
+  if (!item) return;
+
+  if (action === 'edit') {
+    item.editing = true;
+    renderOrder();
+  } else if (action === 'cancel') {
+    item.editing = false;
+    renderOrder();
+  } else if (action === 'delete') {
+    order = order.filter(o => o._id !== Number(id));
+    renderOrder();
+    renderResults();
+  } else if (action === 'save') {
+    const tr = btn.closest('tr');
+    const fields = tr.querySelectorAll('.edit-field');
+    fields.forEach(inp => {
+      const field = inp.dataset.field;
+      if (field === 'pv') {
+        item.pv = parseFloat(inp.value.toString().replace(',', '.')) || 0;
+      } else if (field === 'qte') {
+        item.qte = Math.max(1, parseInt(inp.value, 10) || 1);
+      } else {
+        item[field] = inp.value;
+      }
+    });
+    item.editing = false;
+    renderOrder();
+  }
+});
+
+$('#clearOrderBtn').addEventListener('click', () => {
+  if (order.length === 0) return;
+  if (confirm('Vider toute la commande en cours ?')) {
+    order = [];
+    renderOrder();
+    renderResults();
+  }
+});
+
+// ===== Export Excel stylisé =====
+$('#exportBtn').addEventListener('click', () => {
+  if (order.length === 0) {
+    alert('La commande est vide. Ajoutez au moins un article avant de télécharger.');
+    return;
+  }
+
+  // Préparer les données
+  const rows = order.map(item => ({
+    'Fournisseur': item.nf,
+    'Réf Art': formatRefArt(item.ra),
+    'Désignation': item.de,
+    'PCB': item.pc,
+    'Qté commandée': item.qte,
+    'Montant': item.qte * item.pv
+  }));
+  const totalMontant = rows.reduce((s, r) => s + r['Montant'], 0);
+  rows.push({
+    'Fournisseur': '', 'Réf Art': '', 'Désignation': 'TOTAL',
+    'PCB': '', 'Qté commandée': '', 'Montant': totalMontant
+  });
+
+  // Créer feuille
+  const ws = XLSX.utils.json_to_sheet(rows, { header: ['Fournisseur', 'Réf Art', 'Désignation', 'PCB', 'Qté commandée', 'Montant'] });
+  // Ajuster largeurs colonnes
+  ws['!cols'] = [
+    { wch: 30 }, // Fournisseur
+    { wch: 14 }, // Réf Art
+    { wch: 42 }, // Désignation
+    { wch: 10 }, // PCB
+    { wch: 16 }, // Qté commandée
+    { wch: 18 }  // Montant
+  ];
+
+  // Appliquer les styles
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  const headerRow = 0;
+  // Style en-tête
+  const headerStyle = {
+    font: { bold: true, color: { rgb: "FFFF00" } }, // jaune
+    fill: { fgColor: { rgb: "1F4E79" } }, // bleu foncé
+    alignment: { horizontal: 'center', vertical: 'center' },
+    border: {
+      top: { style: 'thin', color: { rgb: "5B9BD5" } },
+      bottom: { style: 'thin', color: { rgb: "5B9BD5" } },
+      left: { style: 'thin', color: { rgb: "5B9BD5" } },
+      right: { style: 'thin', color: { rgb: "5B9BD5" } }
+    }
+  };
+  // Style données (fond vert clair pour les lignes de fournisseurs, mais on va faire par groupe)
+  const dataStyle = {
+    alignment: { horizontal: 'center', vertical: 'center' },
+    border: {
+      top: { style: 'thin', color: { rgb: "5B9BD5" } },
+      bottom: { style: 'thin', color: { rgb: "5B9BD5" } },
+      left: { style: 'thin', color: { rgb: "5B9BD5" } },
+      right: { style: 'thin', color: { rgb: "5B9BD5" } }
+    }
+  };
+  const totalStyle = {
+    font: { bold: true },
+    alignment: { horizontal: 'center', vertical: 'center' },
+    border: {
+      top: { style: 'thin', color: { rgb: "5B9BD5" } },
+      bottom: { style: 'thin', color: { rgb: "5B9BD5" } },
+      left: { style: 'thin', color: { rgb: "5B9BD5" } },
+      right: { style: 'thin', color: { rgb: "5B9BD5" } }
+    }
+  };
+
+  // Appliquer l'en-tête
+  for (let C = range.s.c; C <= range.e.c; C++) {
+    const addr = XLSX.utils.encode_cell({ r: headerRow, c: C });
+    if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+    ws[addr].s = headerStyle;
+  }
+
+  // Appliquer les lignes de données avec fond vert clair par fournisseur
+  // On va regrouper par fournisseur et colorier chaque groupe
+  // On récupère les fournisseurs uniques dans l'ordre d'apparition
+  let currentSupplier = null;
+  let startRow = headerRow + 1;
+  for (let R = headerRow + 1; R <= range.e.r - 1; R++) { // -1 pour exclure la ligne TOTAL
+    const addrFournisseur = XLSX.utils.encode_cell({ r: R, c: 0 });
+    const supplier = ws[addrFournisseur] ? ws[addrFournisseur].v : '';
+    if (supplier !== currentSupplier) {
+      currentSupplier = supplier;
+      // Appliquer le fond vert clair à toute la ligne
+      const fill = { fgColor: { rgb: "E2EFDA" } }; // vert clair
+      for (let C = range.s.c; C <= range.e.c; C++) {
+        const addr = XLSX.utils.encode_cell({ r: R, c: C });
+        if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+        ws[addr].s = { ...dataStyle, fill };
+      }
+    } else {
+      // Même fournisseur, on applique le même fond
+      const fill = { fgColor: { rgb: "E2EFDA" } };
+      for (let C = range.s.c; C <= range.e.c; C++) {
+        const addr = XLSX.utils.encode_cell({ r: R, c: C });
+        if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+        ws[addr].s = { ...dataStyle, fill };
+      }
+    }
+  }
+
+  // Ligne TOTAL
+  const totalRow = range.e.r;
+  for (let C = range.s.c; C <= range.e.c; C++) {
+    const addr = XLSX.utils.encode_cell({ r: totalRow, c: C });
+    if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+    ws[addr].s = totalStyle;
+  }
+
+  // Bordure extérieure bleu clair (déjà appliquée via chaque cellule)
+  // On peut aussi forcer une bordure épaisse autour du tableau si souhaité, mais on garde thin.
+
+  const wb = XLSX.utils.book_new();
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('fr-FR').replace(/\//g, '-');
+  XLSX.utils.book_append_sheet(wb, ws, 'Commande');
+  XLSX.writeFile(wb, `Commande_${dateStr}.xlsx`);
+});
+
+// ===== Mise à jour de la base de données =====
+const dbFileInput = $('#dbFileInput');
+
+function normalizeHeader(h) {
+  return (h || '').toString().toUpperCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[°]/g, '')
+    .trim();
+}
+
+function matchField(header) {
+  const h = normalizeHeader(header);
+  if (h.includes('N') && h.includes('FRNS') && !h.includes('INTITULE') && !h.includes('REF')) return 'fr';
+  if (h.includes('INTITULE')) return 'nf';
+  if (h.includes('REF') && h.includes('ART')) return 'ra';
+  if (h.includes('DESIGNATION')) return 'de';
+  if (h.includes('REF') && h.includes('FRNS')) return 'rf';
+  if (h.includes('GENCODE')) return 'gc';
+  if (h === 'PCB' || h.includes('PCB')) return 'pc';
+  if (h.includes('PV') || h.includes('PRIX') || h.includes('TTC')) return 'pv';
+  return null;
+}
+
+function parsePrice(v) {
+  if (typeof v === 'number') return v;
+  const s = (v ?? '').toString()
+    .replace(/[\u00a0\u202f\s]/g, '')
+    .replace(',', '.');
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+dbFileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    try {
+      const data = new Uint8Array(evt.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+      if (!rows.length) throw new Error('Fichier vide');
+      const headerRow = rows[0];
+      const fieldMap = headerRow.map(h => matchField(h));
+      if (!fieldMap.includes('ra') || !fieldMap.includes('de')) {
+        throw new Error('Colonnes REF ART / DESIGNATION introuvables');
+      }
+      const newData = [];
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || row.every(c => c === '')) continue;
+        const item = { fr: '', nf: '', ra: '', de: '', rf: '', gc: '', pc: '', pv: 0 };
+        fieldMap.forEach((field, idx) => {
+          if (!field) return;
+          const val = row[idx] !== undefined ? row[idx] : '';
+          item[field] = field === 'pv' ? parsePrice(val) : (val ?? '').toString().trim();
+        });
+        if (item.ra) newData.push(item);
+      }
+      if (!newData.length) throw new Error('Aucune ligne exploitable trouvée');
+      // Mise à jour globale et sauvegarde
+      DATA = newData;
+      saveData(DATA);
+      updateTotalArticles();
+      order = [];
+      orderSeq = 1;
+      renderOrder();
+      runSearch(searchInput.value);
+      alert(`Base mise à jour : ${DATA.length} articles chargés.`);
+    } catch (err) {
+      alert(`Erreur : ${err.message}`);
+    } finally {
+      dbFileInput.value = '';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+// ===== Init =====
+renderResults();
+renderOrder();
+</script>
+</body>
+</html>
